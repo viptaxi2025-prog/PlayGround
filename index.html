@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>القفزة الذهبية</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#5bc8e8;font-family:system-ui,Tahoma,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0 0 auto 0;height:90px;display:flex;align-items:flex-start;justify-content:space-between;padding:16px 20px;color:white;text-shadow:0 2px 8px #274b64;pointer-events:none}
+.brand{font-weight:900;font-size:20px;direction:ltr}.brand b{color:#ffd45a}.score{font-size:15px;text-align:left;direction:ltr;font-weight:800}.score strong{display:block;font-size:26px;color:#ffe17a}
+#start,#over{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(150deg,#66cfedcc,#65a8dccc);backdrop-filter:blur(3px);z-index:5;text-align:center;color:white}
+#start .card,#over .card{padding:28px 24px;max-width:360px}.title{font-size:54px;font-weight:1000;line-height:.9;margin:0 0 14px;text-shadow:0 6px 0 #b86834}.title span{color:#ffd95a}.subtitle{font-size:18px;margin:10px 0 24px}.play{border:0;border-radius:18px;background:#ffd45a;color:#7d4829;font-size:22px;font-weight:1000;padding:14px 34px;box-shadow:0 7px 0 #b96d38,0 12px 24px #2c648766;cursor:pointer;touch-action:none}.play:active{transform:translateY(5px);box-shadow:0 2px 0 #b96d38}
+#over{display:none}.hidden{display:none!important}
+#hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:white;font-weight:800;text-shadow:0 2px 5px #31566e;pointer-events:none;opacity:.9}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div class="brand"><b>●</b> SKY JUMP</div><div class="score">المسافة<strong id="score">0 م</strong></div></div>
+<div id="start"><div class="card"><h1 class="title">القفزة<br><span>الذهبية</span></h1><p class="subtitle">اقفز من منصة إلى أخرى!</p><button class="play" id="play">العب الآن</button></div></div>
+<div id="over"><div class="card"><h1 class="title">انتهت<br><span>المحاولة</span></h1><p class="subtitle">حققت <b id="best">0 م</b></p><button class="play" id="again">حاول مجددًا</button></div></div>
+<div id="hint">اضغط للقفز</div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let W,H,dpr,playing=false,started=false,score=0,best=0,t=0,shake=0;
+let player={x:180,y:0,vx:0,vy:0,w:42,h:58,rot:0,ground:false};
+let platforms=[];const keys={};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function reset(){score=0;t=0;shake=0;platforms=[];let baseY=H*.72;platforms.push({x:W*.12,y:baseY,w:Math.min(210,W*.28),h:18,coin:true});for(let i=1;i<8;i++){let prev=platforms[i-1];let gap=110+Math.random()*55;let w=105+Math.random()*75;platforms.push({x:Math.min(prev.x+gap,W*.72),y:baseY-Math.sin(i*.9)*95-Math.random()*45,w,h:18,coin:i%2===0})}player.x=platforms[0].x+40;player.y=platforms[0].y-player.h;player.vx=0;player.vy=0;player.rot=0;document.getElementById('score').textContent='0 م'}
+function jump(){if(!playing)return;if(player.ground){player.vy=-11.5;player.ground=false;shake=3}}
+function start(){reset();playing=true;started=true;document.getElementById('start').classList.add('hidden');document.getElementById('over').style.display='none'}
+document.getElementById('play').onclick=start;document.getElementById('again').onclick=start;
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.code==='Space'||e.key==='ArrowUp'){e.preventDefault();jump()}});addEventListener('keyup',e=>keys[e.key]=false);
+canvas.addEventListener('pointerdown',jump);
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function cloud(x,y,s){ctx.fillStyle='#fff';ctx.globalAlpha=.88;ctx.beginPath();ctx.arc(x,y,25*s,0,7);ctx.arc(x+28*s,y-8*s,32*s,0,7);ctx.arc(x+62*s,y,25*s,0,7);ctx.fill();ctx.globalAlpha=1}
+function drawBg(){let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#57b8db');sky.addColorStop(.55,'#89d6e8');sky.addColorStop(1,'#d9ebd7');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);cloud(W*.12,H*.18,.9);cloud(W*.68,H*.12,1.15);cloud(W*.88,H*.31,.65);ctx.fillStyle='#76b99a';ctx.beginPath();ctx.moveTo(0,H*.72);for(let x=0;x<=W;x+=70)ctx.quadraticCurveTo(x+35,H*.62-Math.sin(x*.02)*30,x+70,H*.72);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();ctx.fillStyle='#93c7a4';ctx.beginPath();ctx.moveTo(0,H*.82);for(let x=0;x<=W;x+=55)ctx.quadraticCurveTo(x+28,H*.72-Math.sin(x*.03)*18,x+55,H*.82);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill()}
+function drawPlatform(p){ctx.fillStyle='rgba(37,74,65,.18)';ctx.beginPath();ctx.ellipse(p.x+p.w/2,p.y+23,p.w*.52,13,0,0,7);ctx.fill();ctx.fillStyle='#d69a58';roundRect(p.x,p.y,p.w,p.h,5);ctx.fillStyle='#f1c47c';ctx.fillRect(p.x+5,p.y+3,p.w-10,5);ctx.fillStyle='#7baf66';ctx.fillRect(p.x-3,p.y-8,p.w+6,13);for(let i=8;i<p.w;i+=18){ctx.fillStyle='#95ca73';ctx.beginPath();ctx.ellipse(p.x+i,p.y-8,12,8,0,0,7);ctx.fill()} }
+function drawCoin(p){if(!p.coin)return;let cy=p.y-45+Math.sin(t*4+p.x)*4;ctx.fillStyle='rgba(255,220,90,.25)';ctx.beginPath();ctx.arc(p.x+p.w*.5,cy,21,0,7);ctx.fill();ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.ellipse(p.x+p.w*.5,cy,10,13,0,0,7);ctx.fill();ctx.strokeStyle='#fff3a0';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x+p.w*.5,cy,5,9,0,0,7);ctx.stroke()}
+function drawPlayer(){ctx.save();ctx.translate(player.x+player.w/2,player.y+player.h/2);ctx.rotate(player.rot);let x=-player.w/2,y=-player.h/2;ctx.fillStyle='#b36a3b';ctx.fillRect(x+9,y+38,10,20);ctx.fillRect(x+24,y+38,10,20);ctx.fillStyle='#4a86b8';roundRect(x+7,y+20,29,24,7);ctx.fillStyle='#eab36f';ctx.beginPath();ctx.arc(0,y+13,17,0,7);ctx.fill();ctx.fillStyle='#65472f';ctx.beginPath();ctx.arc(-3,y+7,17,Math.PI*.9,Math.PI*2.1);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-7,y+14,3,0,7);ctx.arc(7,y+14,3,0,7);ctx.fill();ctx.fillStyle='#302719';ctx.beginPath();ctx.arc(-7,y+15,1.5,0,7);ctx.arc(7,y+15,1.5,0,7);ctx.fill();ctx.strokeStyle='#bd7045';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-13,y+27);ctx.lineTo(-27,y+35);ctx.moveTo(13,y+27);ctx.lineTo(25,y+33);ctx.stroke();ctx.restore()}
+function update(){if(!playing)return;t+=.016;let ax=(keys.ArrowLeft||keys.a?-1:0)+(keys.ArrowRight||keys.d?1:0);player.vx+=ax*.55;player.vx*=.92;player.vy+=.55;player.x+=player.vx;player.y+=player.vy;player.ground=false;if(player.y>H+100){gameOver()}for(const p of platforms){if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+18+player.vy){player.y=p.y-player.h;player.vy=0;player.ground=true}}
+if(player.ground)player.rot*=.72;else player.rot+=(player.vx*.012-player.rot)*.08;if(player.x<-30)player.x=-30;if(player.x>W-player.w)player.x=W-player.w;score=Math.max(score,Math.floor((player.x-W*.12)/10));document.getElementById('score').textContent=score+' م';if(player.x>W*.62){let shift=(player.x-W*.62)*.04;for(const p of platforms)p.x-=shift;player.x-=shift;if(platforms[platforms.length-1].x<W*.8)addPlatform()}if(shake>0)shake*=.7}
+let platformIndex=7;function addPlatform(){let prev=platforms[platforms.length-1];let w=105+Math.random()*75;platforms.push({x:prev.x+150+Math.random()*120,y=H*.72-Math.sin(++platformIndex*.9)*95-Math.random()*45,w,h:18,coin:platformIndex%2===0})}
+function gameOver(){playing=false;best=Math.max(best,score);document.getElementById('best').textContent=best+' م';document.getElementById('over').style.display='grid'}
+function frame(){update();let sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;ctx.save();ctx.translate(sx,sy);drawBg();for(const p of platforms){drawPlatform(p);drawCoin(p)}drawPlayer();ctx.restore();requestAnimationFrame(frame)}
+reset();frame();
+</script>
+</body>
+</html>
