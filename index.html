@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>القفزة الذهبية</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#5bc8e8;font-family:system-ui,Tahoma,sans-serif}
 canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -41,7 +42,7 @@ function drawCoin(p){if(!p.coin)return;let cy=p.y-45+Math.sin(t*4+p.x)*4;ctx.fil
 function drawPlayer(){ctx.save();ctx.translate(player.x+player.w/2,player.y+player.h/2);ctx.rotate(player.rot);let x=-player.w/2,y=-player.h/2;ctx.fillStyle='#b36a3b';ctx.fillRect(x+9,y+38,10,20);ctx.fillRect(x+24,y+38,10,20);ctx.fillStyle='#4a86b8';roundRect(x+7,y+20,29,24,7);ctx.fillStyle='#eab36f';ctx.beginPath();ctx.arc(0,y+13,17,0,7);ctx.fill();ctx.fillStyle='#65472f';ctx.beginPath();ctx.arc(-3,y+7,17,Math.PI*.9,Math.PI*2.1);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-7,y+14,3,0,7);ctx.arc(7,y+14,3,0,7);ctx.fill();ctx.fillStyle='#302719';ctx.beginPath();ctx.arc(-7,y+15,1.5,0,7);ctx.arc(7,y+15,1.5,0,7);ctx.fill();ctx.strokeStyle='#bd7045';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-13,y+27);ctx.lineTo(-27,y+35);ctx.moveTo(13,y+27);ctx.lineTo(25,y+33);ctx.stroke();ctx.restore()}
 function update(){if(!playing)return;t+=.016;let ax=(keys.ArrowLeft||keys.a?-1:0)+(keys.ArrowRight||keys.d?1:0);player.vx+=ax*.55;player.vx*=.92;player.vy+=.55;player.x+=player.vx;player.y+=player.vy;player.ground=false;if(player.y>H+100){gameOver()}for(const p of platforms){if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+18+player.vy){player.y=p.y-player.h;player.vy=0;player.ground=true}}
 if(player.ground)player.rot*=.72;else player.rot+=(player.vx*.012-player.rot)*.08;if(player.x<-30)player.x=-30;if(player.x>W-player.w)player.x=W-player.w;score=Math.max(score,Math.floor((player.x-W*.12)/10));document.getElementById('score').textContent=score+' م';if(player.x>W*.62){let shift=(player.x-W*.62)*.04;for(const p of platforms)p.x-=shift;player.x-=shift;if(platforms[platforms.length-1].x<W*.8)addPlatform()}if(shake>0)shake*=.7}
-let platformIndex=7;function addPlatform(){let prev=platforms[platforms.length-1];let w=105+Math.random()*75;platforms.push({x:prev.x+150+Math.random()*120,y=H*.72-Math.sin(++platformIndex*.9)*95-Math.random()*45,w,h:18,coin:platformIndex%2===0})}
+let platformIndex=7;function addPlatform(){let prev=platforms[platforms.length-1];let w=105+Math.random()*75;platforms.push({x:prev.x+150+Math.random()*120,y:H*.72-Math.sin(++platformIndex*.9)*95-Math.random()*45,w,h:18,coin:platformIndex%2===0})}
 function gameOver(){playing=false;best=Math.max(best,score);document.getElementById('best').textContent=best+' م';document.getElementById('over').style.display='grid'}
 function frame(){update();let sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;ctx.save();ctx.translate(sx,sy);drawBg();for(const p of platforms){drawPlatform(p);drawCoin(p)}drawPlayer();ctx.restore();requestAnimationFrame(frame)}
 reset();frame();
